@@ -172,7 +172,7 @@ export class Game {
 
     extractMentions(text) {
         if (!text) return [];
-        const regex = /@(\\w+)/g;
+        const regex = /@(\w+)/g;
         const matches = [...text.matchAll(regex)];
         return [...new Set(matches.map(m => m[1]))];
     }
@@ -204,10 +204,11 @@ export class Game {
                 score.commentCount++;
 
                 // Reactions (Received)
-                if (comment.reactions) {
+                if (comment.reactions && Array.isArray(comment.reactions)) {
                     comment.reactions.forEach(r => {
-                        score.points += (r.count * this.SCORE_REACTION_RECEIVED);
-                        score.reactionPoints += (r.count * this.SCORE_REACTION_RECEIVED);
+                        const count = Number(r.count) || 0;
+                        score.points += (count * this.SCORE_REACTION_RECEIVED);
+                        score.reactionPoints += (count * this.SCORE_REACTION_RECEIVED);
                     });
                 }
 
@@ -215,14 +216,14 @@ export class Game {
                 const mentions = this.extractMentions(comment.raw_content || "");
                 mentions.forEach(mentionedUsername => {
                     // Author gets points for giving mention
-                    score.points += this.SCORE_MENTION_GIVEN;
+                    score.points += (this.SCORE_MENTION_GIVEN || 5);
 
                     // Receiver gets points
                     // We need to create an entry for receiver even if they haven't commented yet
                     this.ensureScoreEntry(mentionedUsername);
                     const receiverScore = this.scores.get(mentionedUsername);
-                    receiverScore.points += this.SCORE_MENTION_RECEIVED;
-                    receiverScore.mentionPoints += this.SCORE_MENTION_RECEIVED;
+                    receiverScore.points += (this.SCORE_MENTION_RECEIVED || 20);
+                    receiverScore.mentionPoints += (this.SCORE_MENTION_RECEIVED || 20);
                 });
             }
         });
