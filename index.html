@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comment to Exist</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "date-fns": "https://esm.sh/date-fns@2.30.0"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="app">
+        <!-- Background Visualization -->
+        <div id="visualizer"></div>
+        
+        <!-- HUD Header -->
+        <header class="hud-header">
+            <div class="user-status" id="currentUserStatus">
+                <div class="loading-spinner"></div> Identifying...
+            </div>
+            <div class="cycle-timer">
+                <span class="label">CYCLE RESET</span>
+                <span id="cycleCountdown" class="mono">--:--:--</span>
+            </div>
+        </header>
+
+        <!-- Main Interface -->
+        <main class="leaderboard-container">
+            <div class="leaderboard-header">
+                <h2>Existence Ladder</h2>
+                <div class="week-badge">WEEKLY</div>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab active" data-tab="rankings">RANKINGS</button>
+                <button class="tab" data-tab="activity">LIVE FEED</button>
+                <button class="tab" data-tab="rules">RULES</button>
+            </div>
+            
+            <div id="rankings" class="tab-content active">
+                <ul id="leaderboardList">
+                    <li class="empty-state">Loading existence data...</li>
+                </ul>
+            </div>
+            
+            <div id="activity" class="tab-content">
+                <ul id="activityFeed"></ul>
+            </div>
+
+            <div id="rules" class="tab-content">
+                <div class="rules-text">
+                    <p>To exist, you must be perceived.</p>
+                    <ul>
+                        <li><strong>+10</strong> Post a comment</li>
+                        <li><strong>+20</strong> Receive a mention (@username)</li>
+                        <li><strong>+5</strong> Mention someone else</li>
+                        <li><strong>+10</strong> Receive an emoji reaction</li>
+                    </ul>
+                    <p>Scores reset every Monday.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Action -->
+        <footer class="hud-footer">
+            <button id="postBtn" class="primary-btn">
+                <span class="btn-text">POST TO EXIST</span>
+                <span class="btn-glitch"></span>
+            </button>
+        </footer>
+    </div>
+    
+    <script type="module" src="app.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
