@@ -20,6 +20,7 @@ export class Game {
         this.SCORE_MENTION_GIVEN = 5;
         this.SCORE_MENTION_RECEIVED = 20;
         this.SCORE_REACTION_RECEIVED = 10;
+        this.SCORE_REACTION_GIVEN = 5;
 
         // Audio
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -181,14 +182,24 @@ export class Game {
         this.users.clear();
         this.scores.clear();
 
+        // Ensure current user is in the map so they can appear on leaderboard even if only reacting
+        if (this.currentUser) {
+            this.users.set(this.currentUser.username, this.currentUser);
+        }
+
         const now = new Date();
         const cycleStart = startOfWeek(now, { weekStartsOn: 1 });
         const cycleEnd = endOfWeek(now, { weekStartsOn: 1 });
+        const currentUsername = this.currentUser ? this.currentUser.username : null;
 
         this.comments.forEach(comment => {
-            const date = new Date(comment.created_at);
+            // Safety check for invalid comments or data structures
+            if (!comment || !comment.author || !comment.author.username) return;
 
-            // Store user info always
+            const date = new Date(comment.created_at);
+            if (isNaN(date.getTime())) return; // Skip invalid dates
+
+            // Store user info from comment author
             if (!this.users.has(comment.author.username)) {
                 this.users.set(comment.author.username, comment.author);
             }
@@ -199,31 +210,59 @@ export class Game {
                 this.ensureScoreEntry(authorName);
                 const score = this.scores.get(authorName);
 
-                // Base
+                // Base Comment Score
                 score.points += this.SCORE_COMMENT;
                 score.commentCount++;
 
-                // Reactions (Received)
+                // Process Reactions
                 if (comment.reactions && Array.isArray(comment.reactions)) {
                     comment.reactions.forEach(r => {
-                        const count = Number(r.count) || 0;
-                        score.points += (count * this.SCORE_REACTION_RECEIVED);
-                        score.reactionPoints += (count * this.SCORE_REACTION_RECEIVED);
+                        let count = Number(r.count);
+                        if (isNaN(count)) count = 0; // Prevent NaN
+
+                        const isMe = r.me === true;
+                        
+                        // 1. Calculate Received Points (for Author)
+                        // Don't count emojis you put on your own comment
+                        let effectiveCount = count;
+                        if (authorName === currentUsername && isMe) {
+                            effectiveCount = Math.max(0, count - 1);
+                        }
+
+                        if (effectiveCount > 0) {
+                            const points = effectiveCount * this.SCORE_REACTION_RECEIVED;
+                            score.points += points;
+                            score.reactionPoints += points;
+                        }
+
+                        // 2. Calculate Given Points (for Reactor)
+                        // "If you leave an emoji on someones comment you also get credit karma"
+                        // Note: We can only track this for the current user via 'me' flag
+                        if (isMe && currentUsername) {
+                            // Don't award for reacting to self
+                            if (authorName !== currentUsername) {
+                                this.ensureScoreEntry(currentUsername);
+                                const myScore = this.scores.get(currentUsername);
+                                myScore.points += this.SCORE_REACTION_GIVEN;
+                            }
+                        }
                     });
                 }
 
                 // Mentions
                 const mentions = this.extractMentions(comment.raw_content || "");
                 mentions.forEach(mentionedUsername => {
+                    if (!mentionedUsername) return;
+                    if (mentionedUsername === authorName) return; // No points for self-mentioning
+
                     // Author gets points for giving mention
-                    score.points += (this.SCORE_MENTION_GIVEN || 5);
+                    score.points += this.SCORE_MENTION_GIVEN;
 
                     // Receiver gets points
-                    // We need to create an entry for receiver even if they haven't commented yet
                     this.ensureScoreEntry(mentionedUsername);
                     const receiverScore = this.scores.get(mentionedUsername);
-                    receiverScore.points += (this.SCORE_MENTION_RECEIVED || 20);
-                    receiverScore.mentionPoints += (this.SCORE_MENTION_RECEIVED || 20);
+                    receiverScore.points += this.SCORE_MENTION_RECEIVED;
+                    receiverScore.mentionPoints += this.SCORE_MENTION_RECEIVED;
                 });
             }
         });
